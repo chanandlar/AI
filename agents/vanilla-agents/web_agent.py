@@ -1,5 +1,7 @@
 import os
 import sys
+import re
+import time
 import json
 import requests
 from openai import OpenAI
@@ -14,11 +16,13 @@ MODEL = "openrouter/free"
 
 def fetch_webpage(url):
     try:
+        time.sleep(1)
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
         r = requests.get(url, timeout=10, headers=headers)
         if r.status_code == 200:
-            import re
-            text = re.sub(r"<[^>]+>", " ", r.text)
+            # remove script and style blocks entirely before stripping tags
+            text = re.sub(r"<(script|style)[^>]*>.*?</(script|style)>", " ", r.text, flags=re.DOTALL)
+            text = re.sub(r"<[^>]+>", " ", text)
             text = re.sub(r"\s+", " ", text).strip()
             return json.dumps({"url": url, "content": text[:3000]})
         return json.dumps({"error": f"HTTP {r.status_code} for {url}"})
